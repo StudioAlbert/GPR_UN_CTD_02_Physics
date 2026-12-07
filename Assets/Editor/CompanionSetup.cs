@@ -6,6 +6,9 @@ using Chapter4ForceModes;
 using Chapter5Vehicle;
 using Chapter8Tunneling;
 using Chapter9Triggers;
+using Chapter10ContactInfo;
+using Chapter11CollisionMatrix;
+using Chapter12Explodable;
 using Shared;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -13,7 +16,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Builds the nine demo scenes from scratch. Run it from the menu, or in batch
+/// Builds the twelve demo scenes from scratch. Run it from the menu, or in batch
 /// mode with -executeMethod CompanionSetup.BuildAll.
 /// Colours: grey is static, blue is dynamic, orange is kinematic, green is
 /// what you drive.
@@ -30,6 +33,7 @@ public static class CompanionSetup
     private static readonly Color Orange = new Color(1f, 0.6f, 0.2f);
     private static readonly Color Green = new Color(0.3f, 0.8f, 0.4f);
     private static readonly Color Yellow = new Color(1f, 0.85f, 0.2f);
+    private static readonly Color Red = new Color(0.9f, 0.2f, 0.2f);
 
     [MenuItem("Companion/Rebuild the demo scenes")]
     public static void BuildAll()
@@ -44,7 +48,10 @@ public static class CompanionSetup
             new EditorBuildSettingsScene(BuildColliderShapes(), true),
             new EditorBuildSettingsScene(BuildPhysicsMaterials(), true),
             new EditorBuildSettingsScene(BuildTunneling(), true),
-            new EditorBuildSettingsScene(BuildTriggers(), true)
+            new EditorBuildSettingsScene(BuildTriggers(), true),
+            new EditorBuildSettingsScene(BuildContactInfo(), true),
+            new EditorBuildSettingsScene(BuildCollisionMatrix(), true),
+            new EditorBuildSettingsScene(BuildExplodable(), true)
         };
         EditorBuildSettings.scenes = scenes.ToArray();
 
@@ -461,6 +468,190 @@ public static class CompanionSetup
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
+    // Two balls thrown at two tilted blocks: what OnCollisionEnter receives,
+    // drawn at the contact. Only the block tagged Hazard turns its ball red.
+    private static string BuildContactInfo()
+    {
+        AddTag("Wall");
+        AddTag("Hazard");
+        Scene scene = FreshScene(new Vector3(-9f, 9f, -12f), new Vector3(0f, 1f, 1f));
+        Floor(30f);
+
+        GameObject wall = Block("Wall", new Vector3(-3f, 1.5f, 4f), new Vector3(4f, 3f, 0.5f), DarkGrey);
+        wall.transform.rotation = Quaternion.Euler(0f, 30f, 0f);
+        wall.tag = "Wall";
+        wall.AddComponent<NameLabel>();
+        GameObject hazard = Block("Spikes", new Vector3(3f, 1.5f, 4f), new Vector3(4f, 3f, 0.5f), Red);
+        hazard.transform.rotation = Quaternion.Euler(0f, -20f, 0f);
+        hazard.tag = "Hazard";
+        hazard.AddComponent<NameLabel>();
+
+        ProbeBall("Ball A", new Vector3(-3f, 1.5f, -6f));
+        ProbeBall("Ball B", new Vector3(3f, 1.5f, -6f));
+
+        return Save(scene, "10 - Contact info");
+    }
+
+    private static void ProbeBall(string name, Vector3 position)
+    {
+        GameObject ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        ball.name = name;
+        ball.transform.position = position;
+        ball.GetComponent<MeshRenderer>().sharedMaterial = LitMaterial("Blue", Blue);
+        ball.GetComponent<Collider>().sharedMaterial = Bounce("Bounce 1", 1f);
+        var body = ball.AddComponent<Rigidbody>();
+        body.useGravity = false;
+        ball.AddComponent<Thrower>();
+        var so = new SerializedObject(ball.AddComponent<ContactProbe>());
+        so.FindProperty("body").objectReferenceValue = ball.GetComponent<MeshRenderer>();
+        so.ApplyModifiedPropertiesWithoutUndo();
+        ball.AddComponent<NameLabel>();
+    }
+
+    // Two lanes, one volley. The projectiles go through the ally (layer
+    // Player) and knock the enemy over (layer Enemy): the matrix decides.
+    private static string BuildCollisionMatrix()
+    {
+        int player = AddLayer("Player");
+        int enemy = AddLayer("Enemy");
+        int projectile = AddLayer("Projectile");
+        Physics.IgnoreLayerCollision(projectile, player, true);
+        Physics.IgnoreLayerCollision(projectile, projectile, true);
+
+        Scene scene = FreshScene(new Vector3(-12f, 8f, -12f), new Vector3(0f, 0.5f, 1f));
+        Floor(30f);
+        Block("Back Wall", new Vector3(0f, 1.5f, 9f), new Vector3(12f, 3f, 0.5f), DarkGrey);
+
+        GameObject ally = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        ally.name = "Ally (layer Player)";
+        ally.transform.position = new Vector3(-2.5f, 1f, 2f);
+        ally.GetComponent<MeshRenderer>().sharedMaterial = LitMaterial("Green", Green);
+        ally.layer = player;
+        ally.AddComponent<Rigidbody>().constraints = RigidbodyConstraints.FreezeRotation;
+        ally.AddComponent<NameLabel>();
+        ally.AddComponent<ResetOnKey>();
+
+        GameObject foe = Block("Enemy (layer Enemy)", new Vector3(2.5f, 1f, 2f), new Vector3(1f, 2f, 1f), Red);
+        foe.layer = enemy;
+        foe.AddComponent<Rigidbody>();
+        foe.AddComponent<NameLabel>();
+        foe.AddComponent<ResetOnKey>();
+
+        GameObject shot = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        shot.name = "Projectile (layer Projectile)";
+        shot.transform.localScale = Vector3.one * 0.4f;
+        shot.GetComponent<MeshRenderer>().sharedMaterial = LitMaterial("Yellow", Yellow);
+        shot.layer = projectile;
+        var shotBody = shot.AddComponent<Rigidbody>();
+        shotBody.useGravity = false;
+        shotBody.mass = 3f;
+        shotBody.collisionDetectionMode = CollisionDetectionMode.Continuous;
+        shot.SetActive(false);
+
+        var gun = new GameObject("Gun");
+        var left = new GameObject("Muzzle Left").transform;
+        left.position = new Vector3(-2.5f, 1f, -6f);
+        left.SetParent(gun.transform, true);
+        var right = new GameObject("Muzzle Right").transform;
+        right.position = new Vector3(2.5f, 1.5f, -6f);
+        right.SetParent(gun.transform, true);
+        var so = new SerializedObject(gun.AddComponent<ProjectileGun>());
+        so.FindProperty("projectile").objectReferenceValue = shotBody;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        SetObjects(gun.GetComponent<ProjectileGun>(), "muzzles", left, right);
+
+        return Save(scene, "11 - Collision matrix");
+    }
+
+    // Barrels and grenades share one component, Explodable. Crates do not
+    // have it: the blast pushes them, and they never go off.
+    private static string BuildExplodable()
+    {
+        Scene scene = FreshScene(new Vector3(-10f, 9f, -10f), new Vector3(0f, 0f, 3f));
+        Floor(30f);
+
+        Barrel("Barrel", new Vector3(-0.8f, 0f, 3.5f));
+        Barrel("Barrel", new Vector3(0.8f, 0f, 3.5f));
+        Barrel("Barrel", new Vector3(0f, 0f, 5f));
+        Barrel("Barrel (chain)", new Vector3(2f, 0f, 7f));
+        Barrel("Barrel (chain)", new Vector3(4f, 0f, 9f));
+        for (int i = 0; i < 4; i++)
+        {
+            GameObject crate = Block("Crate", new Vector3(-2.2f, 0.5f + i, 4.5f), Vector3.one, Blue);
+            crate.AddComponent<Rigidbody>();
+            crate.AddComponent<NameLabel>();
+        }
+
+        GameObject grenade = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        grenade.name = "Grenade";
+        grenade.transform.localScale = Vector3.one * 0.35f;
+        grenade.GetComponent<MeshRenderer>().sharedMaterial = LitMaterial("Dark Grey", DarkGrey);
+        var grenadeBody = grenade.AddComponent<Rigidbody>();
+        grenade.AddComponent<Explodable>();
+        grenade.AddComponent<Grenade>();
+        grenade.SetActive(false);
+
+        var thrower = new GameObject("Grenade Thrower");
+        thrower.transform.position = new Vector3(0f, 1.5f, -8f);
+        var so = new SerializedObject(thrower.AddComponent<GrenadeThrower>());
+        so.FindProperty("grenade").objectReferenceValue = grenadeBody;
+        so.ApplyModifiedPropertiesWithoutUndo();
+
+        return Save(scene, "12 - Explodable");
+    }
+
+    private static void Barrel(string name, Vector3 position)
+    {
+        GameObject barrel = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        barrel.name = name;
+        barrel.transform.position = position + Vector3.up * 0.75f;
+        barrel.transform.localScale = new Vector3(0.9f, 0.75f, 0.9f);
+        barrel.GetComponent<MeshRenderer>().sharedMaterial = LitMaterial("Red", Red);
+        barrel.AddComponent<Explodable>();
+        barrel.AddComponent<NameLabel>();
+    }
+
+    private static void AddTag(string tag)
+    {
+        var manager = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
+        SerializedProperty tags = manager.FindProperty("tags");
+        for (int i = 0; i < tags.arraySize; i++)
+        {
+            if (tags.GetArrayElementAtIndex(i).stringValue == tag)
+            {
+                return;
+            }
+        }
+
+        tags.arraySize++;
+        tags.GetArrayElementAtIndex(tags.arraySize - 1).stringValue = tag;
+        manager.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    // Puts the layer in the first free user slot (8 and up), or finds it there.
+    private static int AddLayer(string layer)
+    {
+        int existing = LayerMask.NameToLayer(layer);
+        if (existing >= 0)
+        {
+            return existing;
+        }
+
+        var manager = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
+        SerializedProperty layers = manager.FindProperty("layers");
+        for (int i = 8; i < layers.arraySize; i++)
+        {
+            if (string.IsNullOrEmpty(layers.GetArrayElementAtIndex(i).stringValue))
+            {
+                layers.GetArrayElementAtIndex(i).stringValue = layer;
+                manager.ApplyModifiedPropertiesWithoutUndo();
+                return i;
+            }
+        }
+
+        throw new System.InvalidOperationException("No free layer slot for " + layer);
+    }
+
     private static void Floor(float size)
     {
         Block("Floor", new Vector3(0f, -0.5f, 0f), new Vector3(size, 1f, size), Grey);
@@ -484,6 +675,7 @@ public static class CompanionSetup
         if (color == Orange) return "Orange";
         if (color == Green) return "Green";
         if (color == Yellow) return "Yellow";
+        if (color == Red) return "Red";
         return "White";
     }
 

@@ -32,5 +32,14 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/01 - Scenes/09 - Triggers/09 - Triggers.unity
     guid: 1a52633f19b5e7c4892b11970ec3fdcc
+  - enabled: 1
+    path: Assets/01 - Scenes/10 - Contact info/10 - Contact info.unity
+    guid: 686e185aea1a8c0438e5d0d2c0410809
+  - enabled: 1
+    path: Assets/01 - Scenes/11 - Collision matrix/11 - Collision matrix.unity
+    guid: 1b3e78b8ec25eec4e9f6f099fed69268
+  - enabled: 1
+    path: Assets/01 - Scenes/12 - Explodable/12 - Explodable.unity
+    guid: cb9a52779fa3a8e4ba3eb7db8405e4e5
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

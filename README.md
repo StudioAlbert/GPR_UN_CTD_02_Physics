@@ -15,7 +15,7 @@ read the names above the objects. **R** puts every moving object back where it s
 git clone https://github.com/StudioAlbert/GPR_UN_CTD_02_Physics.git
 ```
 
-## Nine scenes
+## Twelve scenes
 
 | Scene | Namespace | Keys | What it shows |
 |---|---|---|---|
@@ -28,6 +28,9 @@ git clone https://github.com/StudioAlbert/GPR_UN_CTD_02_Physics.git
 | `07 - Physics materials` | — | R | on a 30° ramp, Ice slides, Wood creeps, Rubber holds. On the floor, three balls with bounciness 0, 0.5 and 1 |
 | `08 - Tunneling` | `Chapter8Tunneling` | Space | four bullets at a wall: only the fast one with *Collision Detection: Discrete* against a thin wall goes through |
 | `09 - Triggers` | `Chapter9Triggers` | — | trigger zones that log in the Console and turn green. Zone 1 never fires: neither it nor its mover has a Rigidbody |
+| `10 - Contact info` | `Chapter10ContactInfo` | Space | two balls thrown at two tilted blocks. At the contact, the normal (green), the relative velocity (yellow), and the other object's name and tag. Only the block tagged `Hazard` turns its ball red |
+| `11 - Collision matrix` | `Chapter11CollisionMatrix` | Space | one volley, two lanes: the projectile goes through the ally (layer `Player`) and knocks the enemy over (layer `Enemy`). See *Project Settings › Physics › Layer Collision Matrix* |
+| `12 - Explodable` | `Chapter12Explodable` | Space | a grenade thrown at barrels. Grenade and barrels share one `Explodable` component, found with `TryGetComponent`: the barrels chain, the crates are only pushed. Re-enter Play to start again |
 
 What the walkers do, measured:
 
