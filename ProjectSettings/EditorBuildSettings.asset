@@ -6,40 +6,37 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/01 - Scenes/01 - Mass and drag/01 - Mass and drag.unity
+    path: Assets/01 - Scenes/01 - Mass and drag.unity
     guid: a604a7a34fce86e41b5d58fd154b4557
   - enabled: 1
-    path: Assets/01 - Scenes/02 - Fixed update/02 - Fixed update.unity
+    path: Assets/01 - Scenes/02 - Fixed update.unity
     guid: 787371796f703f64487da05023f23878
   - enabled: 1
-    path: Assets/01 - Scenes/03 - Walkers/03 - Walkers.unity
+    path: Assets/01 - Scenes/03 - Walkers.unity
     guid: ba491288c3601c840bc261e3f1dae696
   - enabled: 1
-    path: Assets/01 - Scenes/04 - Force modes/04 - Force modes.unity
+    path: Assets/01 - Scenes/04 - Force modes.unity
     guid: 88f87c65cd18de94186e99a01df8e79a
   - enabled: 1
-    path: Assets/01 - Scenes/05 - Vehicle/05 - Vehicle.unity
-    guid: 1eaeb9657f4842a429f65e73025168e0
-  - enabled: 1
-    path: Assets/01 - Scenes/06 - Collider shapes/06 - Collider shapes.unity
+    path: Assets/01 - Scenes/06 - Collider shapes.unity
     guid: 6f9e987b9250f1240857db346ccec985
   - enabled: 1
-    path: Assets/01 - Scenes/07 - Physics materials/07 - Physics materials.unity
+    path: Assets/01 - Scenes/07 - Physics materials.unity
     guid: 0ef5d7b8ad445024f8c1d329f96f7a71
   - enabled: 1
-    path: Assets/01 - Scenes/08 - Tunneling/08 - Tunneling.unity
+    path: Assets/01 - Scenes/08 - Tunneling.unity
     guid: 60be14df7617def47b291b4241cd57cc
   - enabled: 1
-    path: Assets/01 - Scenes/09 - Triggers/09 - Triggers.unity
+    path: Assets/01 - Scenes/09 - Triggers.unity
     guid: 1a52633f19b5e7c4892b11970ec3fdcc
   - enabled: 1
-    path: Assets/01 - Scenes/10 - Contact info/10 - Contact info.unity
+    path: Assets/01 - Scenes/10 - Contact info.unity
     guid: 686e185aea1a8c0438e5d0d2c0410809
   - enabled: 1
-    path: Assets/01 - Scenes/11 - Collision matrix/11 - Collision matrix.unity
+    path: Assets/01 - Scenes/11 - Collision matrix.unity
     guid: 1b3e78b8ec25eec4e9f6f099fed69268
   - enabled: 1
-    path: Assets/01 - Scenes/12 - Explodable/12 - Explodable.unity
+    path: Assets/01 - Scenes/12 - Explodable.unity
     guid: cb9a52779fa3a8e4ba3eb7db8405e4e5
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

@@ -3,12 +3,14 @@ using UnityEngine.InputSystem;
 
 namespace Chapter12Explodable
 {
-    /// Space throws a copy of the grenade. Barrels that blew up stay gone:
-    /// leave and re-enter Play to start again.
+    /// Space throws a numbered copy of the grenade prefab. Barrels that blew up
+    /// stay gone: leave and re-enter Play to start again.
     public class GrenadeThrower : MonoBehaviour
     {
-        [SerializeField] private Rigidbody grenade;
+        [SerializeField] private Rigidbody grenadePrefab;
         [SerializeField] private Vector3 velocity = new Vector3(0f, 6f, 8f);
+
+        private int count;
 
         private void Update()
         {
@@ -17,8 +19,9 @@ namespace Chapter12Explodable
                 return;
             }
 
-            Rigidbody thrown = Instantiate(grenade, transform.position, Quaternion.identity);
-            thrown.gameObject.SetActive(true);
+            Rigidbody thrown = Instantiate(grenadePrefab, transform.position, Quaternion.identity);
+            count++;
+            thrown.name = "Grenade." + count.ToString("00");
             thrown.linearVelocity = velocity;
         }
     }

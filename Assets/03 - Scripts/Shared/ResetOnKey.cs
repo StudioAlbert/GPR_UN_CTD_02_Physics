@@ -3,9 +3,11 @@ using UnityEngine.InputSystem;
 
 namespace Shared
 {
-    /// Press R to put the object back where it started, at rest.
+    /// Press the key (R by default) to put the object back where it started, at rest.
     public class ResetOnKey : MonoBehaviour
     {
+        [SerializeField] private Key key = Key.R;
+
         private Vector3 startPosition;
         private Quaternion startRotation;
         private Rigidbody body;
@@ -19,7 +21,7 @@ namespace Shared
 
         private void Update()
         {
-            if (!Keyboard.current.rKey.wasPressedThisFrame)
+            if (!Keyboard.current[key].wasPressedThisFrame)
             {
                 return;
             }

@@ -6,6 +6,7 @@ namespace Chapter12Explodable
     [RequireComponent(typeof(Explodable))]
     public class Grenade : MonoBehaviour
     {
-        private void OnCollisionEnter(Collision collision) => GetComponent<Explodable>().Explode();
+        private void OnCollisionEnter(Collision collision) =>
+            GetComponent<Explodable>().Explode("contact with " + collision.gameObject.name);
     }
 }

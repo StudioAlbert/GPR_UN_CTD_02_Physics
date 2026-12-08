@@ -3,18 +3,17 @@ using UnityEngine.InputSystem;
 
 namespace Chapter4ForceModes
 {
-    /// Every cube gets the same amount, each with its own ForceMode.
-    /// Space: applied once, in a single physics step (a kick).
-    /// Hold P: applied in every physics step (a steady push).
-    public class ModePusher : MonoBehaviour
+    /// The orange object runs the demo: pick the mode, the mass and the amount
+    /// here, even during Play. Space applies the amount once, in a single
+    /// physics step (a kick). Hold P to apply it in every physics step (a push).
+    public class ForceModeDemo : MonoBehaviour
     {
+        [SerializeField] private Rigidbody cube;
         [SerializeField] private ForceMode mode = ForceMode.Force;
-        [SerializeField] private float amount = 2f;
+        [SerializeField] private float mass = 1f;
+        [SerializeField] private float amount = 10f;
 
-        private Rigidbody body;
         private bool kick;
-
-        private void Awake() => body = GetComponent<Rigidbody>();
 
         private void Update()
         {
@@ -26,9 +25,10 @@ namespace Chapter4ForceModes
 
         private void FixedUpdate()
         {
+            cube.mass = mass;
             if (kick || Keyboard.current.pKey.isPressed)
             {
-                body.AddForce(Vector3.right * amount, mode);
+                cube.AddForce(Vector3.right * amount, mode);
             }
 
             kick = false;

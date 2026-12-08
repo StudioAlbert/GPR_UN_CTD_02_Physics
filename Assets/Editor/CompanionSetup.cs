@@ -3,7 +3,6 @@ using Chapter1MassAndDrag;
 using Chapter2FixedUpdate;
 using Chapter3Walkers;
 using Chapter4ForceModes;
-using Chapter5Vehicle;
 using Chapter8Tunneling;
 using Chapter9Triggers;
 using Chapter10ContactInfo;
@@ -16,7 +15,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Builds the twelve demo scenes from scratch. Run it from the menu, or in batch
+/// Builds the demo scenes from scratch. Run it from the menu, or in batch
 /// mode with -executeMethod CompanionSetup.BuildAll.
 /// Colours: grey is static, blue is dynamic, orange is kinematic, green is
 /// what you drive.
@@ -26,6 +25,7 @@ public static class CompanionSetup
     private const string ScenesFolder = "Assets/01 - Scenes";
     private const string ArtFolder = "Assets/02 - Art";
     private const string PhysicsMaterialsFolder = "Assets/04 - Physics Materials";
+    private const string PrefabsFolder = "Assets/05 - Prefabs";
 
     private static readonly Color Grey = new Color(0.55f, 0.55f, 0.58f);
     private static readonly Color DarkGrey = new Color(0.35f, 0.35f, 0.38f);
@@ -44,7 +44,6 @@ public static class CompanionSetup
             new EditorBuildSettingsScene(BuildFixedUpdate(), true),
             new EditorBuildSettingsScene(BuildWalkers(), true),
             new EditorBuildSettingsScene(BuildForceModes(), true),
-            new EditorBuildSettingsScene(BuildVehicle(), true),
             new EditorBuildSettingsScene(BuildColliderShapes(), true),
             new EditorBuildSettingsScene(BuildPhysicsMaterials(), true),
             new EditorBuildSettingsScene(BuildTunneling(), true),
@@ -88,7 +87,7 @@ public static class CompanionSetup
         trail.time = 4f;
         trail.widthMultiplier = 0.1f;
         trail.sharedMaterial = UnlitMaterial("Trail", Color.white);
-        cube.AddComponent<NameLabel>();
+        Label(cube);
         cube.AddComponent<ResetOnKey>();
         return cube.AddComponent<Rigidbody>();
     }
@@ -128,7 +127,7 @@ public static class CompanionSetup
     {
         GameObject go = Block(name, position, Vector3.one, Blue);
         go.AddComponent<Rigidbody>().constraints = RigidbodyConstraints.FreezeRotation;
-        go.AddComponent<NameLabel>();
+        Label(go);
         go.AddComponent<ResetOnKey>();
         return go;
     }
@@ -161,7 +160,7 @@ public static class CompanionSetup
         walker.name = name;
         walker.transform.position = new Vector3(x, 1f, 0f);
         walker.GetComponent<MeshRenderer>().sharedMaterial = LitMaterial("Green", Green);
-        walker.AddComponent<NameLabel>();
+        Label(walker);
         walker.AddComponent<ResetOnKey>();
         if (withBody)
         {
@@ -171,76 +170,31 @@ public static class CompanionSetup
         return walker;
     }
 
-    // Four modes on a light cube, the same four on a heavy one.
+    // One blue cube, and the orange object that runs the demo: mode, mass and
+    // amount are set on it, in the Inspector.
     private static string BuildForceModes()
     {
-        Scene scene = FreshScene(new Vector3(0f, 12f, -15f), new Vector3(0f, 0f, -1f));
+        Scene scene = FreshScene(new Vector3(0f, 8f, -12f), new Vector3(0f, 0f, 0f));
         Floor(40f);
 
-        ForceMode[] modes = { ForceMode.Force, ForceMode.Acceleration, ForceMode.Impulse, ForceMode.VelocityChange };
-        for (int i = 0; i < modes.Length; i++)
-        {
-            Pushed(modes[i], 1f, 4.5f - 1.5f * i);
-            Pushed(modes[i], 4f, -2f - 1.5f * i);
-        }
+        GameObject cube = Block("Cube", new Vector3(-8f, 0.5f, 0f), Vector3.one, Blue);
+        var body = cube.AddComponent<Rigidbody>();
+        body.constraints = RigidbodyConstraints.FreezeRotation;
+        var trail = cube.AddComponent<TrailRenderer>();
+        trail.time = 4f;
+        trail.widthMultiplier = 0.1f;
+        trail.sharedMaterial = UnlitMaterial("Trail", Color.white);
+        Label(cube);
+        cube.AddComponent<ResetOnKey>();
+
+        GameObject demo = Block("Force Mode Demo", new Vector3(-8f, 0.75f, 3f), new Vector3(0.5f, 1.5f, 0.5f), Orange);
+        Object.DestroyImmediate(demo.GetComponent<BoxCollider>());
+        var so = new SerializedObject(demo.AddComponent<ForceModeDemo>());
+        so.FindProperty("cube").objectReferenceValue = body;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        Label(demo);
 
         return Save(scene, "04 - Force modes");
-    }
-
-    private static void Pushed(ForceMode mode, float mass, float z)
-    {
-        GameObject cube = Block(mode + ", mass " + mass, new Vector3(-8f, 1f, z), Vector3.one * (mass > 1f ? 1.2f : 0.8f), Blue);
-        var body = cube.AddComponent<Rigidbody>();
-        body.mass = mass;
-        body.useGravity = false;
-        var so = new SerializedObject(cube.AddComponent<ModePusher>());
-        so.FindProperty("mode").enumValueIndex = System.Array.IndexOf(System.Enum.GetValues(typeof(ForceMode)), mode);
-        so.ApplyModifiedPropertiesWithoutUndo();
-        cube.AddComponent<NameLabel>();
-        cube.AddComponent<ResetOnKey>();
-    }
-
-    // An arena: grey static walls and ramp, blue crates, orange kinematic
-    // obstacles (one still, one sweeping), and the green vehicle.
-    private static string BuildVehicle()
-    {
-        Scene scene = FreshScene(new Vector3(0f, 26f, -24f), Vector3.zero);
-        Floor(30f);
-        Block("Wall North", new Vector3(0f, 0.75f, 15f), new Vector3(30f, 1.5f, 0.5f), DarkGrey);
-        Block("Wall South", new Vector3(0f, 0.75f, -15f), new Vector3(30f, 1.5f, 0.5f), DarkGrey);
-        Block("Wall East", new Vector3(15f, 0.75f, 0f), new Vector3(0.5f, 1.5f, 30f), DarkGrey);
-        Block("Wall West", new Vector3(-15f, 0.75f, 0f), new Vector3(0.5f, 1.5f, 30f), DarkGrey);
-        Block("Ramp", new Vector3(8f, 0.6f, -4f), new Vector3(4f, 0.5f, 6f), Grey)
-            .transform.rotation = Quaternion.Euler(-15f, 0f, 0f);
-
-        for (int i = 0; i < 3; i++)
-        {
-            GameObject crate = Block("Crate", new Vector3(-6f + 1.2f * i, 0.5f, 2f), Vector3.one, Blue);
-            crate.AddComponent<Rigidbody>();
-            crate.AddComponent<ResetOnKey>();
-        }
-
-        GameObject pillar = Block("Kinematic Pillar", new Vector3(-8f, 1f, -6f), new Vector3(1.5f, 2f, 1.5f), Orange);
-        pillar.AddComponent<Rigidbody>().isKinematic = true;
-
-        GameObject sweeper = Block("Sweeper", new Vector3(-10f, 0.75f, 9f), new Vector3(4f, 1.5f, 1f), Orange);
-        var sweeperBody = sweeper.AddComponent<Rigidbody>();
-        sweeperBody.isKinematic = true;
-        sweeperBody.interpolation = RigidbodyInterpolation.Interpolate;
-        var so = new SerializedObject(sweeper.AddComponent<Sweeper>());
-        so.FindProperty("travel").vector3Value = new Vector3(20f, 0f, 0f);
-        so.ApplyModifiedPropertiesWithoutUndo();
-
-        GameObject vehicle = Block("Vehicle", new Vector3(0f, 0.5f, -8f), new Vector3(1.6f, 0.8f, 3f), Green);
-        var body = vehicle.AddComponent<Rigidbody>();
-        body.linearDamping = 1f;
-        body.angularDamping = 3f;
-        body.interpolation = RigidbodyInterpolation.Interpolate;
-        body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
-        vehicle.AddComponent<Vehicle>();
-        vehicle.AddComponent<ResetOnKey>();
-
-        return Save(scene, "05 - Vehicle");
     }
 
     // Four identical cubes, four collider shapes, one tilted plate.
@@ -250,6 +204,11 @@ public static class CompanionSetup
         Floor(40f);
         Block("Plate", new Vector3(0f, 0.5f, 0f), new Vector3(12f, 0.5f, 6f), Grey)
             .transform.rotation = Quaternion.Euler(8f, 0f, 0f);
+        // What rolls off the plate stays in view.
+        Block("Wall North", new Vector3(0f, 0.75f, 6f), new Vector3(16f, 1.5f, 0.5f), DarkGrey);
+        Block("Wall South", new Vector3(0f, 0.75f, -6f), new Vector3(16f, 1.5f, 0.5f), DarkGrey);
+        Block("Wall East", new Vector3(8f, 0.75f, 0f), new Vector3(0.5f, 1.5f, 12f), DarkGrey);
+        Block("Wall West", new Vector3(-8f, 0.75f, 0f), new Vector3(0.5f, 1.5f, 12f), DarkGrey);
 
         GameObject box = Dropped("Box Collider", -4.5f);
         box.AddComponent<Rigidbody>();
@@ -278,7 +237,7 @@ public static class CompanionSetup
     {
         GameObject cube = Block(name, new Vector3(x, 4f, 0f), Vector3.one, Blue);
         cube.transform.rotation = Quaternion.Euler(25f, 40f, 15f);
-        cube.AddComponent<NameLabel>();
+        Label(cube);
         cube.AddComponent<ResetOnKey>();
         return cube;
     }
@@ -316,7 +275,7 @@ public static class CompanionSetup
         crate.transform.rotation = rotation;
         crate.GetComponent<Collider>().sharedMaterial = material;
         crate.AddComponent<Rigidbody>();
-        crate.AddComponent<NameLabel>();
+        Label(crate);
         crate.AddComponent<ResetOnKey>();
     }
 
@@ -328,7 +287,7 @@ public static class CompanionSetup
         ball.GetComponent<MeshRenderer>().sharedMaterial = LitMaterial("Blue", Blue);
         ball.GetComponent<Collider>().sharedMaterial = material;
         ball.AddComponent<Rigidbody>();
-        ball.AddComponent<NameLabel>();
+        Label(ball);
         ball.AddComponent<ResetOnKey>();
     }
 
@@ -372,30 +331,30 @@ public static class CompanionSetup
     {
         Scene scene = FreshScene(new Vector3(0f, 9f, -17f), new Vector3(0f, 0f, 0f));
         Floor(60f);
+        Transform bullets = new GameObject("Bullets").transform;
+        Transform walls = new GameObject("Walls").transform;
 
-        Lane("Fast - Discrete", -4.5f, 150f, CollisionDetectionMode.Discrete, false);
-        Lane("Fast - Continuous", -1.5f, 150f, CollisionDetectionMode.Continuous, false);
-        Lane("Fast - Discrete - thick wall", 1.5f, 150f, CollisionDetectionMode.Discrete, true);
-        Lane("Slow - Discrete", 4.5f, 15f, CollisionDetectionMode.Discrete, false);
+        Lane("Fast - Discrete", -4.5f, 150f, CollisionDetectionMode.Discrete, false, bullets, walls);
+        Lane("Fast - Continuous", -1.5f, 150f, CollisionDetectionMode.Continuous, false, bullets, walls);
+        Lane("Fast - Discrete - thick wall", 1.5f, 150f, CollisionDetectionMode.Discrete, true, bullets, walls);
+        Lane("Slow - Discrete", 4.5f, 15f, CollisionDetectionMode.Discrete, false, bullets, walls);
 
         return Save(scene, "08 - Tunneling");
     }
 
-    private static void Lane(string name, float x, float speed, CollisionDetectionMode detection, bool thickWall)
+    private static void Lane(string name, float x, float speed, CollisionDetectionMode detection, bool thickWall,
+        Transform bullets, Transform walls)
     {
-        if (thickWall)
-        {
-            Block("Thick Wall", new Vector3(x, 1f, 9f), new Vector3(2f, 2f, 6f), DarkGrey);
-        }
-        else
-        {
-            Block("Thin Wall", new Vector3(x, 1f, 6f), new Vector3(2f, 2f, 0.1f), DarkGrey);
-        }
+        GameObject wall = thickWall
+            ? Block("Thick Wall", new Vector3(x, 1f, 9f), new Vector3(2f, 2f, 6f), DarkGrey)
+            : Block("Thin Wall", new Vector3(x, 1f, 6f), new Vector3(2f, 2f, 0.1f), DarkGrey);
+        wall.transform.SetParent(walls, true);
 
         GameObject bullet = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         bullet.name = name;
         bullet.transform.position = new Vector3(x, 1f, -8f);
         bullet.transform.localScale = Vector3.one * 0.3f;
+        bullet.transform.SetParent(bullets, true);
         bullet.GetComponent<MeshRenderer>().sharedMaterial = LitMaterial("Yellow", Yellow);
         var body = bullet.AddComponent<Rigidbody>();
         body.useGravity = false;
@@ -403,7 +362,7 @@ public static class CompanionSetup
         var so = new SerializedObject(bullet.AddComponent<Bullet>());
         so.FindProperty("speed").floatValue = speed;
         so.ApplyModifiedPropertiesWithoutUndo();
-        bullet.AddComponent<NameLabel>();
+        Label(bullet);
         bullet.AddComponent<ResetOnKey>();
     }
 
@@ -426,7 +385,7 @@ public static class CompanionSetup
         ball.transform.position = new Vector3(0f, 7f, -5f);
         ball.GetComponent<MeshRenderer>().sharedMaterial = LitMaterial("Blue", Blue);
         ball.AddComponent<Rigidbody>();
-        ball.AddComponent<NameLabel>();
+        Label(ball);
         ball.AddComponent<ResetOnKey>();
         Zone("Zone 5 (no Rigidbody)", new Vector3(0f, 2.5f, -5f), false);
 
@@ -442,7 +401,7 @@ public static class CompanionSetup
         }
 
         mover.AddComponent<Oscillator>();
-        mover.AddComponent<NameLabel>();
+        Label(mover);
     }
 
     private static void Zone(string name, Vector3 position, bool withBody)
@@ -480,11 +439,11 @@ public static class CompanionSetup
         GameObject wall = Block("Wall", new Vector3(-3f, 1.5f, 4f), new Vector3(4f, 3f, 0.5f), DarkGrey);
         wall.transform.rotation = Quaternion.Euler(0f, 30f, 0f);
         wall.tag = "Wall";
-        wall.AddComponent<NameLabel>();
+        Label(wall);
         GameObject hazard = Block("Spikes", new Vector3(3f, 1.5f, 4f), new Vector3(4f, 3f, 0.5f), Red);
         hazard.transform.rotation = Quaternion.Euler(0f, -20f, 0f);
         hazard.tag = "Hazard";
-        hazard.AddComponent<NameLabel>();
+        Label(hazard);
 
         ProbeBall("Ball A", new Vector3(-3f, 1.5f, -6f));
         ProbeBall("Ball B", new Vector3(3f, 1.5f, -6f));
@@ -502,10 +461,10 @@ public static class CompanionSetup
         var body = ball.AddComponent<Rigidbody>();
         body.useGravity = false;
         ball.AddComponent<Thrower>();
-        var so = new SerializedObject(ball.AddComponent<ContactProbe>());
+        var so = new SerializedObject(ball.AddComponent<ContactSpawner>());
         so.FindProperty("body").objectReferenceValue = ball.GetComponent<MeshRenderer>();
         so.ApplyModifiedPropertiesWithoutUndo();
-        ball.AddComponent<NameLabel>();
+        Label(ball);
     }
 
     // Two lanes, one volley. The projectiles go through the ally (layer
@@ -528,13 +487,13 @@ public static class CompanionSetup
         ally.GetComponent<MeshRenderer>().sharedMaterial = LitMaterial("Green", Green);
         ally.layer = player;
         ally.AddComponent<Rigidbody>().constraints = RigidbodyConstraints.FreezeRotation;
-        ally.AddComponent<NameLabel>();
+        Label(ally);
         ally.AddComponent<ResetOnKey>();
 
         GameObject foe = Block("Enemy (layer Enemy)", new Vector3(2.5f, 1f, 2f), new Vector3(1f, 2f, 1f), Red);
         foe.layer = enemy;
         foe.AddComponent<Rigidbody>();
-        foe.AddComponent<NameLabel>();
+        Label(foe);
         foe.AddComponent<ResetOnKey>();
 
         GameObject shot = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -570,34 +529,40 @@ public static class CompanionSetup
         Scene scene = FreshScene(new Vector3(-10f, 9f, -10f), new Vector3(0f, 0f, 3f));
         Floor(30f);
 
-        Barrel("Barrel", new Vector3(-0.8f, 0f, 3.5f));
-        Barrel("Barrel", new Vector3(0.8f, 0f, 3.5f));
-        Barrel("Barrel", new Vector3(0f, 0f, 5f));
-        Barrel("Barrel (chain)", new Vector3(2f, 0f, 7f));
-        Barrel("Barrel (chain)", new Vector3(4f, 0f, 9f));
+        Barrel("Barrel.01", new Vector3(-0.8f, 0f, 3.5f));
+        Barrel("Barrel.02", new Vector3(0.8f, 0f, 3.5f));
+        Barrel("Barrel.03", new Vector3(0f, 0f, 5f));
+        Barrel("Barrel.04", new Vector3(2f, 0f, 7f));
+        Barrel("Barrel.05", new Vector3(4f, 0f, 9f));
         for (int i = 0; i < 4; i++)
         {
-            GameObject crate = Block("Crate", new Vector3(-2.2f, 0.5f + i, 4.5f), Vector3.one, Blue);
+            GameObject crate = Block("Crate." + (i + 1).ToString("00"), new Vector3(-2.2f, 0.5f + i, 4.5f), Vector3.one, Blue);
             crate.AddComponent<Rigidbody>();
-            crate.AddComponent<NameLabel>();
+            Label(crate);
         }
-
-        GameObject grenade = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        grenade.name = "Grenade";
-        grenade.transform.localScale = Vector3.one * 0.35f;
-        grenade.GetComponent<MeshRenderer>().sharedMaterial = LitMaterial("Dark Grey", DarkGrey);
-        var grenadeBody = grenade.AddComponent<Rigidbody>();
-        grenade.AddComponent<Explodable>();
-        grenade.AddComponent<Grenade>();
-        grenade.SetActive(false);
 
         var thrower = new GameObject("Grenade Thrower");
         thrower.transform.position = new Vector3(0f, 1.5f, -8f);
         var so = new SerializedObject(thrower.AddComponent<GrenadeThrower>());
-        so.FindProperty("grenade").objectReferenceValue = grenadeBody;
+        so.FindProperty("grenadePrefab").objectReferenceValue = GrenadePrefab();
         so.ApplyModifiedPropertiesWithoutUndo();
 
         return Save(scene, "12 - Explodable");
+    }
+
+    private static Rigidbody GrenadePrefab()
+    {
+        GameObject grenade = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        grenade.name = "Grenade";
+        grenade.transform.localScale = Vector3.one * 0.35f;
+        grenade.GetComponent<MeshRenderer>().sharedMaterial = LitMaterial("Dark Grey", DarkGrey);
+        grenade.AddComponent<Rigidbody>();
+        grenade.AddComponent<Explodable>();
+        grenade.AddComponent<Grenade>();
+        System.IO.Directory.CreateDirectory(PrefabsFolder);
+        GameObject prefab = PrefabUtility.SaveAsPrefabAsset(grenade, PrefabsFolder + "/Grenade.prefab");
+        Object.DestroyImmediate(grenade);
+        return prefab.GetComponent<Rigidbody>();
     }
 
     private static void Barrel(string name, Vector3 position)
@@ -608,7 +573,7 @@ public static class CompanionSetup
         barrel.transform.localScale = new Vector3(0.9f, 0.75f, 0.9f);
         barrel.GetComponent<MeshRenderer>().sharedMaterial = LitMaterial("Red", Red);
         barrel.AddComponent<Explodable>();
-        barrel.AddComponent<NameLabel>();
+        Label(barrel);
     }
 
     private static void AddTag(string tag)
@@ -650,6 +615,17 @@ public static class CompanionSetup
         }
 
         throw new System.InvalidOperationException("No free layer slot for " + layer);
+    }
+
+    // The built-in label icon, coloured like the object: Unity writes the name
+    // above it in the Scene view, and in the Game view with Gizmos on.
+    private static void Label(GameObject go)
+    {
+        string colour = go.GetComponent<Renderer>().sharedMaterial.name;
+        int index = colour == "Blue" ? 1 : colour == "Green" ? 3 : colour == "Yellow" ? 4
+            : colour == "Orange" ? 5 : colour == "Red" ? 6 : 0;
+        var icon = (Texture2D)EditorGUIUtility.IconContent("sv_label_" + index).image;
+        EditorGUIUtility.SetIconForObject(go, icon);
     }
 
     private static void Floor(float size)
@@ -729,9 +705,7 @@ public static class CompanionSetup
 
     private static string Save(Scene scene, string name)
     {
-        string directory = ScenesFolder + "/" + name;
-        System.IO.Directory.CreateDirectory(directory);
-        string path = directory + "/" + name + ".unity";
+        string path = ScenesFolder + "/" + name + ".unity";
         EditorSceneManager.SaveScene(scene, path);
         return path;
     }
